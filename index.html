@@ -3,182 +3,149 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>বই পড়ার এআই সহকারী</title>
+    <title>লোকাল স্মল চ্যাটবট (সঠিক ফলব্যাক সহ)</title>
     <style>
-        /* চ্যাটবটের ডিজাইন (CSS) */
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f4f9; }
-        
-        #chat-widget {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 350px;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            border: 1px solid #ddd;
-        }
-
-        #chat-header {
-            background: #4A90E2;
-            color: white;
-            padding: 15px;
-            text-align: center;
-            font-weight: bold;
-            font-size: 18px;
-        }
-
-        #chat-box {
-            height: 350px;
-            padding: 15px;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            background: #fafafa;
-        }
-
-        .message {
-            max-width: 80%;
-            padding: 10px;
-            border-radius: 10px;
-            font-size: 14px;
-            line-height: 1.5;
-        }
-
-        .user-msg {
-            align-self: flex-end;
-            background: #4A90E2;
-            color: white;
-        }
-
-        .ai-msg {
-            align-self: flex-start;
-            background: #e9e9eb;
-            color: #333;
-        }
-
-        #input-area {
-            display: flex;
-            padding: 10px;
-            border-top: 1px solid #ddd;
-            background: white;
-        }
-
-        #user-input {
-            flex: 1;
-            padding: 10px;
-            border: 1px solid #ccc;
-            border-radius: 5px;
-            outline: none;
-        }
-
-        #send-btn {
-            background: #4A90E2;
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            margin-left: 5px;
-            border-radius: 5px;
-            cursor: pointer;
-        }
-
-        #send-btn:hover { background: #357ABD; }
-
-        /* লোডিং অ্যানিমেশন */
-        .typing { font-style: italic; color: #888; font-size: 12px; }
+        body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; }
+        #chat { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; height: 400px; overflow-y: auto; background: #fff; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
+        .msg { max-width: 85%; padding: 0.6rem 0.9rem; border-radius: 12px; line-height: 1.5; font-size: 0.95rem; }
+        .user { align-self: flex-end; background: #007bff; color: #fff; border-bottom-right-radius: 4px; }
+        .bot { align-self: flex-start; background: #f1f1f1; color: #333; border-bottom-left-radius: 4px; }
+        .system { align-self: center; font-size: 0.8rem; color: #888; background: #e8f0fe; padding: 0.3rem 1rem; border-radius: 20px; }
+        #input-area { display: flex; gap: 0.5rem; }
+        #user-input { flex: 1; padding: 0.75rem; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+        button { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; background: #007bff; color: #fff; font-weight: 600; cursor: pointer; }
+        button:disabled { background: #aaa; cursor: not-allowed; }
+        #status { font-size: 0.85rem; color: #666; margin-bottom: 0.5rem; text-align: center; }
     </style>
 </head>
 <body>
 
-<div style="padding: 50px;">
-    <h1>শিক্ষার্থীদের বই পড়ার প্ল্যাটফর্ম</h1>
-    <p>এখানে আপনার পিডিএফ রিডার বা বইয়ের তালিকা থাকবে। ডানে নিচের কোণায় এআই চ্যাটবটটি দেখুন।</p>
-</div>
-
-<div id="chat-widget">
-    <div id="chat-header">বই পড়ার এআই সহকারী</div>
-    <div id="chat-box" hidden-scroll>
-        <div class="message ai-msg">নমস্কার! আমি আপনাকে বইয়ের কঠিন শব্দ বা তথ্য বুঝতে সাহায্য করতে পারি। কিছু জিজ্ঞেস করুন।</div>
+    <h1>🦙 লোকাল স্মল চ্যাটবট</h1>
+    <p style="font-size: 0.9rem; color: #555;">মডেল: <strong>SmolLM2-135M</strong> | প্রথমবার লোড হতে ১-২ মিনিট সময় লাগতে পারে।</p>
+    
+    <div id="status">🔄 সিস্টেম চেক করা হচ্ছে...</div>
+    
+    <div id="chat">
+        <div class="msg system">চ্যাট শুরু করতে নিচে মেসেজ লিখুন।</div>
     </div>
+    
     <div id="input-area">
-        <input type="text" id="user-input" placeholder="আপনার প্রশ্ন লিখুন...">
-        <button id="send-btn" onclick="askAI()">পাঠান</button>
+        <input type="text" id="user-input" placeholder="আপনার প্রশ্ন লিখুন..." disabled>
+        <button id="send-btn" disabled>পাঠান</button>
     </div>
-</div>
 
-<script>
-    // আপনার Gemini API কনফিগারেশন
-    const API_KEY = "AIzaSyD9XsWOq4BEnSctSSvidfHAiYo-ZJdFcwY"; // এখানে আপনার আসল কি দিন
-    const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+    <script type="module">
+        import { streamText, isWebGPUSupported } from 'https://esm.run/@localmode/core';
+        import { webllm } from 'https://esm.run/@localmode/webllm';
+        import { wllama } from 'https://esm.run/@localmode/wllama';
 
-    async function askAI() {
-        const inputField = document.getElementById('user-input');
-        const chatBox = document.getElementById('chat-box');
-        const userText = inputField.value.trim();
+        const chatBox = document.getElementById('chat');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const statusDiv = document.getElementById('status');
 
-        if (!userText) return;
+        let activeModel = null;
+        let isGenerating = false;
 
-        // ইউজারের মেসেজ যোগ করা
-        appendMessage(userText, 'user-msg');
-        inputField.value = '';
+        // --- ১. সঠিক ক্যাপাবিলিটি চেক ও ফলব্যাক লজিক ---
+        async function initializeModel() {
+            statusDiv.textContent = '⚙️ WebGPU সাপোর্ট চেক করা হচ্ছে...';
 
-        // লোডিং মেসেজ
-        const loadingDiv = document.createElement('div');
-        loadingDiv.className = 'message ai-msg typing';
-        loadingDiv.innerText = 'এআই ভাবছে...';
-        chatBox.appendChild(loadingDiv);
-        chatBox.scrollTop = chatBox.scrollHeight;
-
-        try {
-            const response = await fetch(API_URL, {
-                method: 'POST',
-                body: JSON.stringify({
-                    contents: [{
-                        parts: [{
-                            text: `তুমি একজন শিক্ষা সহকারী। শিক্ষার্থীদের বই পড়ার সময় কোনো কঠিন শব্দ বা প্রশ্নের সহজ ব্যাখ্যা দাও। প্রশ্ন: ${userText}`
-                        }]
-                    }]
-                }),
-                headers: { 'Content-Type': 'application/json' }
-            });
-
-            const data = await response.json();
-            chatBox.removeChild(loadingDiv); // লোডিং সরানো
-
-            if (data.candidates && data.candidates[0].content.parts[0].text) {
-                const aiResponse = data.candidates[0].content.parts[0].text;
-                appendMessage(aiResponse, 'ai-msg');
+            // isWebGPUSupported() আসলে একটি GPU অ্যাডাপ্টার রিকোয়েস্ট করে,
+            // তাই এটি navigator.gpu চেকের চেয়ে অনেক বেশি নির্ভরযোগ্য。
+            if (await isWebGPUSupported()) {
+                try {
+                    statusDiv.textContent = '🚀 WebGPU পাওয়া গেছে! WebLLM মডেল লোড হচ্ছে...';
+                    activeModel = webllm.languageModel('SmolLM2-135M-Instruct-q0f16-MLC');
+                    // মডেলটি সত্যিই লোড হয় কিনা তা নিশ্চিত করতে একটি প্রি-লোড ট্রিগার করা যেতে পারে,
+                    // তবে LocalMode প্রথম streamText কলেই লোড করবে। 
+                    // যদি লোডিং ব্যর্থ হয়, নিচের catch ব্লক ধরবে।
+                    console.log("WebLLM মডেল নির্বাচিত হয়েছে।");
+                } catch (e) {
+                    console.warn("WebLLM মডেল লোড ব্যর্থ, wllama-এ ফলব্যাক করা হচ্ছে:", e);
+                    await loadWllamaFallback();
+                }
             } else {
-                appendMessage("দুঃখিত, আমি উত্তরটি খুঁজে পাইনি।", 'ai-msg');
+                // WebGPU নেই, সরাসরি wllama ব্যবহার করুন
+                await loadWllamaFallback();
             }
 
-        } catch (error) {
-            chatBox.removeChild(loadingDiv);
-            console.error("Error:", error);
-            appendMessage("সার্ভারের সাথে সংযোগ করা যাচ্ছে না।", 'ai-msg');
+            // UI চালু করুন
+            userInput.disabled = false;
+            sendBtn.disabled = false;
+            statusDiv.textContent = `✅ প্রস্তুত! (ইঞ্জিন: ${activeModel.provider || 'WASM'})`;
+            addMessage('system', 'চ্যাটবট প্রস্তুত। জিজ্ঞাসা করুন!');
         }
-    }
 
-    function appendMessage(text, className) {
-        const chatBox = document.getElementById('chat-box');
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `message ${className}`;
-        msgDiv.innerText = text;
-        chatBox.appendChild(msgDiv);
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-
-    // এন্টার বাটন চাপলে মেসেজ পাঠানো
-    document.getElementById('user-input').addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') {
-            askAI();
+        async function loadWllamaFallback() {
+            statusDiv.textContent = '🐢 WebGPU নেই। wllama (WASM) মডেল লোড হচ্ছে...';
+            // wllama এর জন্য SmolLM2-135M এর GGUF ভার্সন (প্রায় ৭০MB)
+            activeModel = wllama.languageModel('SmolLM2-135M-Instruct-Q4_K_M');
+            console.log("wllama (WASM) মডেল নির্বাচিত হয়েছে।");
         }
-    });
-</script>
 
+        // --- ২. মেসেজ পাঠানো ও স্ট্রিমিং ---
+        async function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text || isGenerating) return;
+
+            addMessage('user', text);
+            userInput.value = '';
+            isGenerating = true;
+            sendBtn.disabled = true;
+
+            const botBubble = document.createElement('div');
+            botBubble.className = 'msg bot';
+            botBubble.textContent = '...';
+            chatBox.appendChild(botBubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const result = await streamText({
+                    model: activeModel,
+                    prompt: text,
+                    maxTokens: 256,
+                    temperature: 0.7,
+                });
+
+                let fullText = '';
+                for await (const chunk of result.stream) {
+                    if (chunk.text) {
+                        fullText += chunk.text;
+                        botBubble.textContent = fullText;
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    }
+                }
+                if (!fullText) {
+                    botBubble.textContent = '(কোনো উত্তর তৈরি হয়নি)';
+                }
+            } catch (err) {
+                console.error(err);
+                botBubble.textContent = '❌ দুঃখিত, একটি ত্রুটি ঘটেছে। বিস্তারিত কনসোলে দেখুন।';
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        }
+
+        function addMessage(role, text) {
+            const div = document.createElement('div');
+            div.className = `msg ${role}`;
+            div.textContent = text;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // --- ৩. ইভেন্ট লিসেনার ---
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        // পেজ লোড হলে মডেল ইনিশিয়ালাইজ করুন
+        initializeModel();
+
+    </script>
 </body>
 </html>
