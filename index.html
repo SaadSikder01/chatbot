@@ -1,151 +1,254 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>লোকাল স্মল চ্যাটবট (সঠিক ফলব্যাক সহ)</title>
-    <style>
-        body { font-family: system-ui, -apple-system, sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; background: #f9f9f9; color: #333; }
-        #chat { border: 1px solid #ddd; border-radius: 12px; padding: 1rem; height: 400px; overflow-y: auto; background: #fff; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.75rem; }
-        .msg { max-width: 85%; padding: 0.6rem 0.9rem; border-radius: 12px; line-height: 1.5; font-size: 0.95rem; }
-        .user { align-self: flex-end; background: #007bff; color: #fff; border-bottom-right-radius: 4px; }
-        .bot { align-self: flex-start; background: #f1f1f1; color: #333; border-bottom-left-radius: 4px; }
-        .system { align-self: center; font-size: 0.8rem; color: #888; background: #e8f0fe; padding: 0.3rem 1rem; border-radius: 20px; }
-        #input-area { display: flex; gap: 0.5rem; }
-        #user-input { flex: 1; padding: 0.75rem; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
-        button { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; background: #007bff; color: #fff; font-weight: 600; cursor: pointer; }
-        button:disabled { background: #aaa; cursor: not-allowed; }
-        #status { font-size: 0.85rem; color: #666; margin-bottom: 0.5rem; text-align: center; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEURAL // Local AI</title>
+<style>
+:root {
+  --bg: #05060a;
+  --panel: rgba(15, 18, 30, 0.65);
+  --border: rgba(0, 240, 255, 0.15);
+  --primary: #00f0ff;
+  --secondary: #b84dff;
+  --accent: #ff2e88;
+  --text: #e0e5f5;
+  --text-dim: #7a8199;
+  --user-grad: linear-gradient(135deg, #00f0ff, #b84dff);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+
+/* Animated perspective grid */
+.bg-grid {
+  position: fixed; inset: -50%; z-index: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
+  background-size: 60px 60px;
+  transform: perspective(500px) rotateX(45deg);
+  animation: gridScroll 20s linear infinite;
+}
+@keyframes gridScroll { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+
+.orb { position: fixed; border-radius: 50%; filter: blur(100px); z-index: 0; pointer-events: none; opacity: 0.35; }
+.orb1 { width: 500px; height: 500px; background: var(--primary); top: -200px; left: -200px; animation: float1 15s ease-in-out infinite; }
+.orb2 { width: 400px; height: 400px; background: var(--secondary); bottom: -150px; right: -150px; animation: float2 18s ease-in-out infinite; }
+@keyframes float1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(100px,80px); } }
+@keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-100px,-80px); } }
+
+.app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto; padding: 0 16px; }
+
+header { padding: 14px 4px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); backdrop-filter: blur(10px); }
+.logo { width: 40px; height: 40px; border-radius: 12px; background: var(--user-grad); display: flex; align-items: center; justify-content: center; font-size: 20px; animation: pulse 3s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 20px rgba(0,240,255,0.4); } 50% { box-shadow: 0 0 30px rgba(184,77,255,0.6); } }
+.brand { font-weight: 700; font-size: 1.05rem; background: var(--user-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
+.brand-sub { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 2px; }
+
+.status-chip { margin-left: auto; font-size: 0.72rem; padding: 6px 12px; border-radius: 20px; background: rgba(0,240,255,0.08); border: 1px solid var(--border); color: var(--primary); display: flex; align-items: center; gap: 6px; transition: all 0.3s; }
+.status-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: blink 1.5s ease-in-out infinite; }
+.status-chip.ready .dot { background: #00ff88; animation: none; box-shadow: 0 0 8px #00ff88; }
+.status-chip.error .dot { background: var(--accent); animation: none; }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+#chat { flex: 1; overflow-y: auto; padding: 24px 4px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
+#chat::-webkit-scrollbar { width: 6px; }
+#chat::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.3); border-radius: 3px; }
+
+.msg { display: flex; gap: 12px; animation: slideIn 0.4s cubic-bezier(0.16,1,0.3,1); max-width: 88%; }
+@keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+
+.avatar { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; font-weight: 700; }
+.msg.user .avatar { background: var(--user-grad); color: #fff; box-shadow: 0 0 12px rgba(184,77,255,0.5); }
+.msg.bot .avatar { background: rgba(0,240,255,0.1); border: 1px solid var(--border); color: var(--primary); }
+
+.bubble { padding: 12px 16px; border-radius: 14px; line-height: 1.6; font-size: 0.95rem; word-wrap: break-word; white-space: pre-wrap; }
+.msg.user .bubble { background: linear-gradient(135deg, rgba(0,240,255,0.2), rgba(184,77,255,0.2)); border: 1px solid rgba(184,77,255,0.4); border-bottom-right-radius: 4px; }
+.msg.bot .bubble { background: var(--panel); backdrop-filter: blur(10px); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+.msg.system { align-self: center; max-width: 100%; }
+.msg.system .bubble { font-size: 0.78rem; color: var(--text-dim); background: rgba(0,240,255,0.05); border: 1px dashed var(--border); border-radius: 20px; padding: 8px 16px; white-space: normal; }
+
+.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
+.typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: typing 1.4s infinite; box-shadow: 0 0 8px var(--primary); }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typing { 0%,60%,100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+.input-wrap { padding: 14px 0 20px; border-top: 1px solid var(--border); }
+.input-box { display: flex; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 20px; background: var(--panel); backdrop-filter: blur(20px); border: 1px solid var(--border); transition: all 0.3s; }
+.input-box:focus-within { border-color: rgba(0,240,255,0.5); box-shadow: 0 0 25px rgba(0,240,255,0.15); }
+#user-input { flex: 1; background: transparent; border: none; color: var(--text); font-size: 0.95rem; font-family: inherit; outline: none; padding: 8px 0; resize: none; max-height: 120px; line-height: 1.5; }
+#user-input::placeholder { color: var(--text-dim); }
+
+#send-btn { width: 42px; height: 42px; border-radius: 14px; border: none; background: var(--user-grad); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+#send-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 0 20px rgba(0,240,255,0.5); }
+#send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+#send-btn svg { width: 18px; height: 18px; }
+
+@media (max-width: 600px) {
+  .app { padding: 0 10px; }
+  .msg { max-width: 94%; }
+  .brand { font-size: 0.95rem; }
+  .brand-sub { display: none; }
+  header { padding: 10px 2px; }
+  .status-chip { font-size: 0.68rem; padding: 5px 10px; }
+}
+</style>
 </head>
 <body>
 
-    <h1>🦙 লোকাল স্মল চ্যাটবট</h1>
-    <p style="font-size: 0.9rem; color: #555;">মডেল: <strong>SmolLM2-135M</strong> | প্রথমবার লোড হতে ১-২ মিনিট সময় লাগতে পারে।</p>
-    
-    <div id="status">🔄 সিস্টেম চেক করা হচ্ছে...</div>
-    
-    <div id="chat">
-        <div class="msg system">চ্যাট শুরু করতে নিচে মেসেজ লিখুন।</div>
+<div class="bg-grid"></div>
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">⚡</div>
+    <div>
+      <div class="brand">NEURAL AI</div>
+      <div class="brand-sub">LOCAL // OFFLINE</div>
     </div>
-    
-    <div id="input-area">
-        <input type="text" id="user-input" placeholder="আপনার প্রশ্ন লিখুন..." disabled>
-        <button id="send-btn" disabled>পাঠান</button>
+    <div class="status-chip" id="status-chip">
+      <span class="dot"></span>
+      <span id="status-text">বুট হচ্ছে...</span>
     </div>
+  </header>
 
-    <script type="module">
-        import { streamText, isWebGPUSupported } from 'https://esm.run/@localmode/core';
-        import { webllm } from 'https://esm.run/@localmode/webllm';
-        import { wllama } from 'https://esm.run/@localmode/wllama';
+  <main id="chat"></main>
 
-        const chatBox = document.getElementById('chat');
-        const userInput = document.getElementById('user-input');
-        const sendBtn = document.getElementById('send-btn');
-        const statusDiv = document.getElementById('status');
+  <div class="input-wrap">
+    <div class="input-box">
+      <textarea id="user-input" placeholder="বার্তা লিখুন... (Enter = পাঠান, Shift+Enter = নতুন লাইন)" rows="1" disabled></textarea>
+      <button id="send-btn" disabled aria-label="পাঠান">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</div>
 
-        let activeModel = null;
-        let isGenerating = false;
+<script type="module">
+import { streamText, isWebGPUSupported } from 'https://esm.run/@localmode/core';
+import { webllm } from 'https://esm.run/@localmode/webllm';
+import { wllama } from 'https://esm.run/@localmode/wllama';
 
-        // --- ১. সঠিক ক্যাপাবিলিটি চেক ও ফলব্যাক লজিক ---
-        async function initializeModel() {
-            statusDiv.textContent = '⚙️ WebGPU সাপোর্ট চেক করা হচ্ছে...';
+const chatBox = document.getElementById('chat');
+const userInput = document.getElementById('user-input');
+const sendBtn = document.getElementById('send-btn');
+const statusChip = document.getElementById('status-chip');
+const statusText = document.getElementById('status-text');
 
-            // isWebGPUSupported() আসলে একটি GPU অ্যাডাপ্টার রিকোয়েস্ট করে,
-            // তাই এটি navigator.gpu চেকের চেয়ে অনেক বেশি নির্ভরযোগ্য。
-            if (await isWebGPUSupported()) {
-                try {
-                    statusDiv.textContent = '🚀 WebGPU পাওয়া গেছে! WebLLM মডেল লোড হচ্ছে...';
-                    activeModel = webllm.languageModel('SmolLM2-135M-Instruct-q0f16-MLC');
-                    // মডেলটি সত্যিই লোড হয় কিনা তা নিশ্চিত করতে একটি প্রি-লোড ট্রিগার করা যেতে পারে,
-                    // তবে LocalMode প্রথম streamText কলেই লোড করবে। 
-                    // যদি লোডিং ব্যর্থ হয়, নিচের catch ব্লক ধরবে।
-                    console.log("WebLLM মডেল নির্বাচিত হয়েছে।");
-                } catch (e) {
-                    console.warn("WebLLM মডেল লোড ব্যর্থ, wllama-এ ফলব্যাক করা হচ্ছে:", e);
-                    await loadWllamaFallback();
-                }
-            } else {
-                // WebGPU নেই, সরাসরি wllama ব্যবহার করুন
-                await loadWllamaFallback();
-            }
+let activeModel = null;
+let isGenerating = false;
 
-            // UI চালু করুন
-            userInput.disabled = false;
-            sendBtn.disabled = false;
-            statusDiv.textContent = `✅ প্রস্তুত! (ইঞ্জিন: ${activeModel.provider || 'WASM'})`;
-            addMessage('system', 'চ্যাটবট প্রস্তুত। জিজ্ঞাসা করুন!');
-        }
+function setStatus(text, state = 'loading') {
+  statusText.textContent = text;
+  statusChip.className = 'status-chip ' + (state === 'ready' ? 'ready' : state === 'error' ? 'error' : '');
+}
 
-        async function loadWllamaFallback() {
-            statusDiv.textContent = '🐢 WebGPU নেই। wllama (WASM) মডেল লোড হচ্ছে...';
-            // wllama এর জন্য SmolLM2-135M এর GGUF ভার্সন (প্রায় ৭০MB)
-            activeModel = wllama.languageModel('SmolLM2-135M-Instruct-Q4_K_M');
-            console.log("wllama (WASM) মডেল নির্বাচিত হয়েছে।");
-        }
+function addMessage(role, text) {
+  const msg = document.createElement('div');
+  msg.className = 'msg ' + role;
+  if (role === 'bot')      msg.innerHTML = '<div class="avatar">✦</div><div class="bubble"></div>';
+  else if (role === 'user') msg.innerHTML = '<div class="avatar">U</div><div class="bubble"></div>';
+  else                     msg.innerHTML = '<div class="bubble"></div>';
+  msg.querySelector('.bubble').textContent = text;
+  chatBox.appendChild(msg);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return msg;
+}
 
-        // --- ২. মেসেজ পাঠানো ও স্ট্রিমিং ---
-        async function sendMessage() {
-            const text = userInput.value.trim();
-            if (!text || isGenerating) return;
+async function loadWllamaFallback() {
+  setStatus('WASM // লোডিং', 'loading');
+  activeModel = wllama.languageModel('SmolLM2-135M-Instruct-Q4_K_M');
+}
 
-            addMessage('user', text);
-            userInput.value = '';
-            isGenerating = true;
-            sendBtn.disabled = true;
+async function initializeModel() {
+  setStatus('বুট হচ্ছে...', 'loading');
+  addMessage('system', '🌐 NEURAL // LOCAL AI — SmolLM2-135M');
 
-            const botBubble = document.createElement('div');
-            botBubble.className = 'msg bot';
-            botBubble.textContent = '...';
-            chatBox.appendChild(botBubble);
-            chatBox.scrollTop = chatBox.scrollHeight;
+  if (await isWebGPUSupported().catch(() => false)) {
+    try {
+      setStatus('WebGPU // লোডিং', 'loading');
+      activeModel = webllm.languageModel('SmolLM2-135M-Instruct-q0f16-MLC');
+    } catch (e) {
+      console.warn('WebLLM fallback:', e);
+      await loadWllamaFallback();
+    }
+  } else {
+    await loadWllamaFallback();
+  }
 
-            try {
-                const result = await streamText({
-                    model: activeModel,
-                    prompt: text,
-                    maxTokens: 256,
-                    temperature: 0.7,
-                });
+  userInput.disabled = false;
+  sendBtn.disabled = false;
+  userInput.focus();
+  setStatus('প্রস্তুত // ' + (activeModel.provider || 'WASM').toUpperCase(), 'ready');
+  addMessage('bot', 'হ্যালো! আমি আপনার ডিভাইসেই চলা একটি লোকাল AI। প্রথমবার মডেল লোড হতে ১–২ মিনিট লাগতে পারে। এরপর সম্পূর্ণ অফলাইনে কাজ করব। জিজ্ঞাসা করুন! ✨');
+}
 
-                let fullText = '';
-                for await (const chunk of result.stream) {
-                    if (chunk.text) {
-                        fullText += chunk.text;
-                        botBubble.textContent = fullText;
-                        chatBox.scrollTop = chatBox.scrollHeight;
-                    }
-                }
-                if (!fullText) {
-                    botBubble.textContent = '(কোনো উত্তর তৈরি হয়নি)';
-                }
-            } catch (err) {
-                console.error(err);
-                botBubble.textContent = '❌ দুঃখিত, একটি ত্রুটি ঘটেছে। বিস্তারিত কনসোলে দেখুন।';
-            } finally {
-                isGenerating = false;
-                sendBtn.disabled = false;
-                userInput.focus();
-            }
-        }
+async function sendMessage() {
+  const text = userInput.value.trim();
+  if (!text || isGenerating) return;
 
-        function addMessage(role, text) {
-            const div = document.createElement('div');
-            div.className = `msg ${role}`;
-            div.textContent = text;
-            chatBox.appendChild(div);
-            chatBox.scrollTop = chatBox.scrollHeight;
-        }
+  addMessage('user', text);
+  userInput.value = '';
+  userInput.style.height = 'auto';
+  isGenerating = true;
+  sendBtn.disabled = true;
 
-        // --- ৩. ইভেন্ট লিসেনার ---
-        sendBtn.addEventListener('click', sendMessage);
-        userInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendMessage();
-        });
+  const botMsg = document.createElement('div');
+  botMsg.className = 'msg bot';
+  botMsg.innerHTML = '<div class="avatar">✦</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
+  chatBox.appendChild(botMsg);
+  chatBox.scrollTop = chatBox.scrollHeight;
 
-        // পেজ লোড হলে মডেল ইনিশিয়ালাইজ করুন
-        initializeModel();
+  const bubble = botMsg.querySelector('.bubble');
+  let fullText = '';
+  let firstToken = true;
 
-    </script>
+  try {
+    const result = await streamText({
+      model: activeModel,
+      prompt: text,
+      maxTokens: 256,
+      temperature: 0.7,
+    });
+
+    for await (const chunk of result.stream) {
+      if (chunk.text) {
+        if (firstToken) { bubble.innerHTML = ''; firstToken = false; }
+        fullText += chunk.text;
+        bubble.textContent = fullText;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    }
+    if (!fullText) bubble.textContent = '(কোনো উত্তর তৈরি হয়নি)';
+  } catch (err) {
+    console.error(err);
+    bubble.innerHTML = '<span style="color:#ff2e88">⚠ ত্রুটি: ' + (err.message || err) + '</span>';
+  } finally {
+    isGenerating = false;
+    sendBtn.disabled = false;
+    userInput.focus();
+  }
+}
+
+userInput.addEventListener('input', () => {
+  userInput.style.height = 'auto';
+  userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
+});
+
+sendBtn.addEventListener('click', sendMessage);
+userInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+initializeModel();
+</script>
 </body>
 </html>
