@@ -3,252 +3,496 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NEURAL // Local AI</title>
+<title>NEXUS-AI // Local Chatbot</title>
 <style>
-:root {
-  --bg: #05060a;
-  --panel: rgba(15, 18, 30, 0.65);
-  --border: rgba(0, 240, 255, 0.15);
-  --primary: #00f0ff;
-  --secondary: #b84dff;
-  --accent: #ff2e88;
-  --text: #e0e5f5;
-  --text-dim: #7a8199;
-  --user-grad: linear-gradient(135deg, #00f0ff, #b84dff);
-}
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html, body { height: 100%; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); overflow: hidden; }
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap');
 
-/* Animated perspective grid */
-.bg-grid {
-  position: fixed; inset: -50%; z-index: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(0, 240, 255, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 240, 255, 0.06) 1px, transparent 1px);
-  background-size: 60px 60px;
-  transform: perspective(500px) rotateX(45deg);
-  animation: gridScroll 20s linear infinite;
-}
-@keyframes gridScroll { 0% { background-position: 0 0; } 100% { background-position: 0 60px; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
-.orb { position: fixed; border-radius: 50%; filter: blur(100px); z-index: 0; pointer-events: none; opacity: 0.35; }
-.orb1 { width: 500px; height: 500px; background: var(--primary); top: -200px; left: -200px; animation: float1 15s ease-in-out infinite; }
-.orb2 { width: 400px; height: 400px; background: var(--secondary); bottom: -150px; right: -150px; animation: float2 18s ease-in-out infinite; }
-@keyframes float1 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(100px,80px); } }
-@keyframes float2 { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-100px,-80px); } }
+  :root {
+    --bg: #0a0a12;
+    --panel: rgba(15, 15, 30, 0.85);
+    --border: rgba(0, 255, 240, 0.15);
+    --accent: #00fff0;
+    --accent-2: #a855f7;
+    --accent-3: #ff2d95;
+    --text: #d5d5e0;
+    --text-dim: #6a6a80;
+  }
 
-.app { position: relative; z-index: 1; height: 100vh; display: flex; flex-direction: column; max-width: 900px; margin: 0 auto; padding: 0 16px; }
+  html, body { height: 100%; overflow: hidden; }
 
-header { padding: 14px 4px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border); backdrop-filter: blur(10px); }
-.logo { width: 40px; height: 40px; border-radius: 12px; background: var(--user-grad); display: flex; align-items: center; justify-content: center; font-size: 20px; animation: pulse 3s ease-in-out infinite; }
-@keyframes pulse { 0%,100% { box-shadow: 0 0 20px rgba(0,240,255,0.4); } 50% { box-shadow: 0 0 30px rgba(184,77,255,0.6); } }
-.brand { font-weight: 700; font-size: 1.05rem; background: var(--user-grad); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 1px; }
-.brand-sub { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 2px; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-.status-chip { margin-left: auto; font-size: 0.72rem; padding: 6px 12px; border-radius: 20px; background: rgba(0,240,255,0.08); border: 1px solid var(--border); color: var(--primary); display: flex; align-items: center; gap: 6px; transition: all 0.3s; }
-.status-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--primary); animation: blink 1.5s ease-in-out infinite; }
-.status-chip.ready .dot { background: #00ff88; animation: none; box-shadow: 0 0 8px #00ff88; }
-.status-chip.error .dot { background: var(--accent); animation: none; }
-@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0, 255, 240, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 240, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none; z-index: 0;
+  }
 
-#chat { flex: 1; overflow-y: auto; padding: 24px 4px; display: flex; flex-direction: column; gap: 20px; scroll-behavior: smooth; }
-#chat::-webkit-scrollbar { width: 6px; }
-#chat::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.3); border-radius: 3px; }
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.15), transparent 60%),
+                radial-gradient(circle at 80% 100%, rgba(0, 255, 240, 0.08), transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
 
-.msg { display: flex; gap: 12px; animation: slideIn 0.4s cubic-bezier(0.16,1,0.3,1); max-width: 88%; }
-@keyframes slideIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-.msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .app {
+    position: relative; z-index: 1;
+    width: 100%; max-width: 900px;
+    height: 100vh; max-height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 16px; gap: 12px;
+  }
 
-.avatar { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 15px; font-weight: 700; }
-.msg.user .avatar { background: var(--user-grad); color: #fff; box-shadow: 0 0 12px rgba(184,77,255,0.5); }
-.msg.bot .avatar { background: rgba(0,240,255,0.1); border: 1px solid var(--border); color: var(--primary); }
+  header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 20px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 24px rgba(0, 255, 240, 0.05), inset 0 0 20px rgba(0, 255, 240, 0.02);
+  }
 
-.bubble { padding: 12px 16px; border-radius: 14px; line-height: 1.6; font-size: 0.95rem; word-wrap: break-word; white-space: pre-wrap; }
-.msg.user .bubble { background: linear-gradient(135deg, rgba(0,240,255,0.2), rgba(184,77,255,0.2)); border: 1px solid rgba(184,77,255,0.4); border-bottom-right-radius: 4px; }
-.msg.bot .bubble { background: var(--panel); backdrop-filter: blur(10px); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-.msg.system { align-self: center; max-width: 100%; }
-.msg.system .bubble { font-size: 0.78rem; color: var(--text-dim); background: rgba(0,240,255,0.05); border: 1px dashed var(--border); border-radius: 20px; padding: 8px 16px; white-space: normal; }
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 900; font-size: 1.1rem;
+    letter-spacing: 2px; color: var(--accent);
+    text-shadow: 0 0 12px var(--accent);
+  }
+  .logo span { color: var(--accent-2); text-shadow: 0 0 12px var(--accent-2); }
 
-.typing { display: inline-flex; gap: 4px; padding: 4px 0; }
-.typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); animation: typing 1.4s infinite; box-shadow: 0 0 8px var(--primary); }
-.typing span:nth-child(2) { animation-delay: 0.2s; }
-.typing span:nth-child(3) { animation-delay: 0.4s; }
-@keyframes typing { 0%,60%,100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+  .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; color: var(--text-dim);
+    letter-spacing: 1px; margin-left: auto;
+  }
 
-.input-wrap { padding: 14px 0 20px; border-top: 1px solid var(--border); }
-.input-box { display: flex; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 20px; background: var(--panel); backdrop-filter: blur(20px); border: 1px solid var(--border); transition: all 0.3s; }
-.input-box:focus-within { border-color: rgba(0,240,255,0.5); box-shadow: 0 0 25px rgba(0,240,255,0.15); }
-#user-input { flex: 1; background: transparent; border: none; color: var(--text); font-size: 0.95rem; font-family: inherit; outline: none; padding: 8px 0; resize: none; max-height: 120px; line-height: 1.5; }
-#user-input::placeholder { color: var(--text-dim); }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-3);
+    box-shadow: 0 0 8px var(--accent-3);
+    animation: pulse 1.5s infinite;
+  }
 
-#send-btn { width: 42px; height: 42px; border-radius: 14px; border: none; background: var(--user-grad); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
-#send-btn:hover:not(:disabled) { transform: scale(1.05); box-shadow: 0 0 20px rgba(0,240,255,0.5); }
-#send-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-#send-btn svg { width: 18px; height: 18px; }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
 
-@media (max-width: 600px) {
-  .app { padding: 0 10px; }
-  .msg { max-width: 94%; }
-  .brand { font-size: 0.95rem; }
-  .brand-sub { display: none; }
-  header { padding: 10px 2px; }
-  .status-chip { font-size: 0.68rem; padding: 5px 10px; }
-}
+  #chat {
+    flex: 1; overflow-y: auto; padding: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+    display: flex; flex-direction: column; gap: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 255, 240, 0.3) transparent;
+  }
+  #chat::-webkit-scrollbar { width: 6px; }
+  #chat::-webkit-scrollbar-thumb { background: rgba(0, 255, 240, 0.3); border-radius: 3px; }
+
+  .msg {
+    max-width: 82%;
+    padding: 10px 14px;
+    border-radius: 10px;
+    line-height: 1.55;
+    font-size: 0.95rem;
+    animation: fadeIn 0.3s ease;
+    word-wrap: break-word;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(0, 255, 240, 0.15));
+    border: 1px solid rgba(168, 85, 247, 0.5);
+    color: #fff;
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.15);
+  }
+
+  .bot {
+    align-self: flex-start;
+    background: rgba(0, 255, 240, 0.06);
+    border: 1px solid rgba(0, 255, 240, 0.2);
+    color: var(--text);
+    box-shadow: 0 0 16px rgba(0, 255, 240, 0.05);
+  }
+
+  .system {
+    align-self: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--accent);
+    background: rgba(0, 255, 240, 0.06);
+    border: 1px solid rgba(0, 255, 240, 0.2);
+    padding: 6px 16px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    text-align: center;
+    max-width: 90%;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .system::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(0, 255, 240, 0.2), transparent);
+    animation: scan 2s infinite;
+  }
+
+  @keyframes scan {
+    0% { left: -100%; }
+    100% { left: 100%; }
+  }
+
+  .status-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+    min-height: 40px;
+    transition: all 0.3s;
+  }
+
+  .status-bar .indicator {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
+    animation: pulse 1s infinite;
+    flex-shrink: 0;
+  }
+
+  .status-bar.idle .indicator {
+    animation: none;
+    opacity: 0.4;
+    box-shadow: none;
+    background: var(--text-dim);
+  }
+
+  .status-text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .status-text.flash {
+    animation: flash 0.3s;
+  }
+
+  @keyframes flash {
+    0% { color: #fff; text-shadow: 0 0 12px var(--accent); }
+    100% { color: var(--accent); }
+  }
+
+  #input-area {
+    display: flex; gap: 8px; padding: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    backdrop-filter: blur(10px);
+  }
+
+  #user-input {
+    flex: 1;
+    background: transparent;
+    border: none; outline: none;
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    padding: 10px 14px;
+  }
+
+  #user-input::placeholder {
+    color: var(--text-dim);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+  }
+  #user-input:disabled { opacity: 0.5; }
+
+  #send-btn {
+    padding: 10px 20px;
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--accent);
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 700;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-shadow: 0 0 8px var(--accent);
+  }
+
+  #send-btn:hover:not(:disabled) {
+    background: rgba(0, 255, 240, 0.1);
+    box-shadow: 0 0 20px rgba(0, 255, 240, 0.3);
+  }
+
+  #send-btn:disabled {
+    opacity: 0.3; cursor: not-allowed;
+    border-color: var(--text-dim);
+    color: var(--text-dim);
+    text-shadow: none;
+  }
+
+  .typing::after {
+    content: '▊';
+    animation: blink 0.8s infinite;
+    color: var(--accent);
+    margin-left: 2px;
+  }
+
+  @keyframes blink {
+    0%, 50% { opacity: 1; }
+    51%, 100% { opacity: 0; }
+  }
+
+  @media (max-width: 600px) {
+    .app { padding: 8px; gap: 8px; }
+    .msg { font-size: 0.9rem; max-width: 90%; }
+    .sub { display: none; }
+    header { padding: 10px 14px; }
+    .logo { font-size: 0.95rem; }
+  }
 </style>
 </head>
 <body>
-
-<div class="bg-grid"></div>
-<div class="orb orb1"></div>
-<div class="orb orb2"></div>
-
 <div class="app">
   <header>
-    <div class="logo">⚡</div>
-    <div>
-      <div class="brand">NEURAL AI</div>
-      <div class="brand-sub">LOCAL // OFFLINE</div>
-    </div>
-    <div class="status-chip" id="status-chip">
-      <span class="dot"></span>
-      <span id="status-text">বুট হচ্ছে...</span>
-    </div>
+    <div class="dot"></div>
+    <div class="logo">NEXUS<span>-AI</span></div>
+    <div class="sub">SMoLLM2 • LOCAL • OFFLINE</div>
   </header>
 
-  <main id="chat"></main>
+  <div id="chat">
+    <div class="msg system" id="welcome">SYSTEM INITIALIZING...</div>
+  </div>
 
-  <div class="input-wrap">
-    <div class="input-box">
-      <textarea id="user-input" placeholder="বার্তা লিখুন... (Enter = পাঠান, Shift+Enter = নতুন লাইন)" rows="1" disabled></textarea>
-      <button id="send-btn" disabled aria-label="পাঠান">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
-        </svg>
-      </button>
-    </div>
+  <div class="status-bar" id="status-bar">
+    <div class="indicator"></div>
+    <div class="status-text" id="status-text">BOOTING NEURAL CORE...</div>
+  </div>
+
+  <div id="input-area">
+    <input type="text" id="user-input" placeholder="ENTER YOUR QUERY..." disabled>
+    <button id="send-btn" disabled>SEND</button>
   </div>
 </div>
 
 <script type="module">
-import { streamText, isWebGPUSupported } from 'https://esm.run/@localmode/core';
-import { webllm } from 'https://esm.run/@localmode/webllm';
-import { wllama } from 'https://esm.run/@localmode/wllama';
+  import { streamText, isWebGPUSupported } from 'https://esm.run/@localmode/core';
+  import { webllm } from 'https://esm.run/@localmode/webllm';
+  import { wllama } from 'https://esm.run/@localmode/wllama';
 
-const chatBox = document.getElementById('chat');
-const userInput = document.getElementById('user-input');
-const sendBtn = document.getElementById('send-btn');
-const statusChip = document.getElementById('status-chip');
-const statusText = document.getElementById('status-text');
+  const chatBox = document.getElementById('chat');
+  const userInput = document.getElementById('user-input');
+  const sendBtn = document.getElementById('send-btn');
+  const statusBar = document.getElementById('status-bar');
+  const statusText = document.getElementById('status-text');
 
-let activeModel = null;
-let isGenerating = false;
+  let activeModel = null;
+  let isGenerating = false;
+  let hasReplied = false;
 
-function setStatus(text, state = 'loading') {
-  statusText.textContent = text;
-  statusChip.className = 'status-chip ' + (state === 'ready' ? 'ready' : state === 'error' ? 'error' : '');
-}
+  const bootMessages = [
+    'BOOTING NEURAL CORE',
+    'CHECKING HARDWARE CAPABILITIES',
+    'ESTABLISHING SECURE LINK',
+    'DOWNLOADING MODEL WEIGHTS',
+    'DECRYPTING TENSOR PACKETS',
+    'ALLOCATING MEMORY BUFFERS',
+    'CALIBRATING INFERENCE ENGINE',
+    'SYSTEM READY'
+  ];
 
-function addMessage(role, text) {
-  const msg = document.createElement('div');
-  msg.className = 'msg ' + role;
-  if (role === 'bot')      msg.innerHTML = '<div class="avatar">✦</div><div class="bubble"></div>';
-  else if (role === 'user') msg.innerHTML = '<div class="avatar">U</div><div class="bubble"></div>';
-  else                     msg.innerHTML = '<div class="bubble"></div>';
-  msg.querySelector('.bubble').textContent = text;
-  chatBox.appendChild(msg);
-  chatBox.scrollTop = chatBox.scrollHeight;
-  return msg;
-}
+  const genMessages = [
+    'PROCESSING INPUT TOKENS',
+    'ACTIVATING NEURAL LAYERS',
+    'COMPUTING ATTENTION WEIGHTS',
+    'GENERATING RESPONSE',
+    'SYNTHESIZING TOKENS',
+    'OPTIMIZING OUTPUT STREAM'
+  ];
 
-async function loadWllamaFallback() {
-  setStatus('WASM // লোডিং', 'loading');
-  activeModel = wllama.languageModel('SmolLM2-135M-Instruct-Q4_K_M');
-}
+  let cycleTimers = { msg: null, sec: null };
 
-async function initializeModel() {
-  setStatus('বুট হচ্ছে...', 'loading');
-  addMessage('system', '🌐 NEURAL // LOCAL AI — SmolLM2-135M');
+  function startCycle(messages) {
+    stopCycle();
+    let index = 0;
+    const startTime = Date.now();
+    statusBar.classList.remove('idle');
 
-  if (await isWebGPUSupported().catch(() => false)) {
-    try {
-      setStatus('WebGPU // লোডিং', 'loading');
-      activeModel = webllm.languageModel('SmolLM2-135M-Instruct-q0f16-MLC');
-    } catch (e) {
-      console.warn('WebLLM fallback:', e);
-      await loadWllamaFallback();
-    }
-  } else {
-    await loadWllamaFallback();
-  }
-
-  userInput.disabled = false;
-  sendBtn.disabled = false;
-  userInput.focus();
-  setStatus('প্রস্তুত // ' + (activeModel.provider || 'WASM').toUpperCase(), 'ready');
-  addMessage('bot', 'হ্যালো! আমি আপনার ডিভাইসেই চলা একটি লোকাল AI। প্রথমবার মডেল লোড হতে ১–২ মিনিট লাগতে পারে। এরপর সম্পূর্ণ অফলাইনে কাজ করব। জিজ্ঞাসা করুন! ✨');
-}
-
-async function sendMessage() {
-  const text = userInput.value.trim();
-  if (!text || isGenerating) return;
-
-  addMessage('user', text);
-  userInput.value = '';
-  userInput.style.height = 'auto';
-  isGenerating = true;
-  sendBtn.disabled = true;
-
-  const botMsg = document.createElement('div');
-  botMsg.className = 'msg bot';
-  botMsg.innerHTML = '<div class="avatar">✦</div><div class="bubble"><div class="typing"><span></span><span></span><span></span></div></div>';
-  chatBox.appendChild(botMsg);
-  chatBox.scrollTop = chatBox.scrollHeight;
-
-  const bubble = botMsg.querySelector('.bubble');
-  let fullText = '';
-  let firstToken = true;
-
-  try {
-    const result = await streamText({
-      model: activeModel,
-      prompt: text,
-      maxTokens: 256,
-      temperature: 0.7,
-    });
-
-    for await (const chunk of result.stream) {
-      if (chunk.text) {
-        if (firstToken) { bubble.innerHTML = ''; firstToken = false; }
-        fullText += chunk.text;
-        bubble.textContent = fullText;
-        chatBox.scrollTop = chatBox.scrollHeight;
+    const updateText = (flash) => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      statusText.textContent = `${messages[index]}... [${elapsed}s]`;
+      if (flash) {
+        statusText.classList.add('flash');
+        setTimeout(() => statusText.classList.remove('flash'), 300);
       }
+    };
+
+    updateText(true);
+
+    cycleTimers.msg = setInterval(() => {
+      index = (index + 1) % messages.length;
+      updateText(true);
+    }, 1400);
+
+    cycleTimers.sec = setInterval(() => {
+      updateText(false);
+    }, 1000);
+  }
+
+  function stopCycle() {
+    if (cycleTimers.msg) { clearInterval(cycleTimers.msg); cycleTimers.msg = null; }
+    if (cycleTimers.sec) { clearInterval(cycleTimers.sec); cycleTimers.sec = null; }
+  }
+
+  function setStatus(text, idle = false) {
+    stopCycle();
+    statusText.textContent = text;
+    statusBar.classList.toggle('idle', idle);
+  }
+
+  async function initializeModel() {
+    startCycle(bootMessages);
+
+    try {
+      if (await isWebGPUSupported()) {
+        try {
+          activeModel = webllm.languageModel('SmolLM2-135M-Instruct-q0f16-MLC');
+          console.log('WebLLM model selected');
+        } catch (e) {
+          console.warn('WebLLM init failed, falling back to wllama:', e);
+          loadWllamaFallback();
+        }
+      } else {
+        loadWllamaFallback();
+      }
+    } catch (e) {
+      console.error('Init error:', e);
+      loadWllamaFallback();
     }
-    if (!fullText) bubble.textContent = '(কোনো উত্তর তৈরি হয়নি)';
-  } catch (err) {
-    console.error(err);
-    bubble.innerHTML = '<span style="color:#ff2e88">⚠ ত্রুটি: ' + (err.message || err) + '</span>';
-  } finally {
-    isGenerating = false;
+
+    userInput.disabled = false;
     sendBtn.disabled = false;
-    userInput.focus();
+    document.getElementById('welcome').textContent = 'SYSTEM ONLINE. TYPE YOUR QUERY BELOW.';
+    setStatus('READY • AWAITING INPUT', true);
   }
-}
 
-userInput.addEventListener('input', () => {
-  userInput.style.height = 'auto';
-  userInput.style.height = Math.min(userInput.scrollHeight, 120) + 'px';
-});
-
-sendBtn.addEventListener('click', sendMessage);
-userInput.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    sendMessage();
+  function loadWllamaFallback() {
+    activeModel = wllama.languageModel('SmolLM2-135M-Instruct-Q4_K_M');
+    console.log('wllama (WASM) model selected');
   }
-});
 
-initializeModel();
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text || isGenerating) return;
+
+    addMessage('user', text);
+    userInput.value = '';
+    isGenerating = true;
+    sendBtn.disabled = true;
+
+    const botBubble = document.createElement('div');
+    botBubble.className = 'msg bot typing';
+    botBubble.textContent = '';
+    chatBox.appendChild(botBubble);
+    chatBox.scrollTop = chatBox.scrollHeight;
+
+    // প্রথম উত্তরের জন্য সাইকেল, পরেরগুলোতে সংক্ষিপ্ত স্ট্যাটাস
+    if (!hasReplied) {
+      startCycle(genMessages);
+    } else {
+      setStatus('GENERATING RESPONSE...');
+    }
+
+    try {
+      const result = await streamText({
+        model: activeModel,
+        prompt: text,
+        maxTokens: 256,
+        temperature: 0.7,
+      });
+
+      let fullText = '';
+      let firstTokenReceived = false;
+
+      for await (const chunk of result.stream) {
+        if (chunk.text) {
+          if (!firstTokenReceived) {
+            firstTokenReceived = true;
+            botBubble.classList.remove('typing');
+            setStatus('RESPONDING...');
+          }
+          fullText += chunk.text;
+          botBubble.textContent = fullText;
+          chatBox.scrollTop = chatBox.scrollHeight;
+        }
+      }
+
+      if (!fullText) {
+        botBubble.textContent = '(No response generated)';
+      }
+
+      hasReplied = true;
+      setStatus('READY • AWAITING INPUT', true);
+    } catch (err) {
+      console.error(err);
+      botBubble.classList.remove('typing');
+      botBubble.textContent = '⚠ ERROR: ' + (err.message || 'Failed to generate response.');
+      setStatus('ERROR OCCURRED', true);
+    } finally {
+      isGenerating = false;
+      sendBtn.disabled = false;
+      userInput.focus();
+    }
+  }
+
+  function addMessage(role, text) {
+    const div = document.createElement('div');
+    div.className = `msg ${role}`;
+    div.textContent = text;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  userInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') sendMessage();
+  });
+
+  initializeModel();
 </script>
 </body>
 </html>
